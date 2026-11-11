@@ -91,7 +91,7 @@ cp assets/config.example.json config.json
 }
 ```
 
-从照片还原矩阵的完整 SOP（网格拟合、图例取色、判空白、配额约束分配、极近浅色对互换）见 [`references/extraction.md`](perler-bead-chart/references/extraction.md)；定稿口径与验收清单见 [`references/requirements.md`](perler-bead-chart/references/requirements.md)。
+从照片还原矩阵的完整 SOP（网格拟合、图例取色、判空白、配额约束分配、极近浅色对互换）见 [`references/extraction.md`](references/extraction.md)；定稿口径与验收清单见 [`references/requirements.md`](references/requirements.md)。
 
 ### 2. 编辑 `config.json`
 
@@ -200,7 +200,7 @@ clone 下来的文件夹名正好就是 `perler-bead-chart`，可以直接当技
 这是该口径的固有特点，不是 bug。整排合计不要求相邻，长图会有大量数字落在同一列上。日常拼图建议用默认的「连续段长」。
 
 **Q：右上角的「镜像」两个字也被当成色号了？**
-已知问题。判空白前必须先排除右上角「镜像」文字区，[`extraction.md`](perler-bead-chart/references/extraction.md) 里专门写了这一条。
+已知问题。判空白前必须先排除右上角「镜像」文字区，[`extraction.md`](references/extraction.md) 里专门写了这一条。
 
 **Q：行列颗数和豆上标的数字对不上？**
 它们是**两套独立信息**：右侧／下方是该排／该列的合计颗数，豆上的数字是 ≥3 的连续段长。不要混用。
