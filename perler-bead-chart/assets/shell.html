@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta content="width=device-width,initial-scale=1" name="viewport">
+<title>拼豆图纸 __TITLE__ · 分色拆解与行列计数</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f7f9;color:#1f2328;font:14px/1.6 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1120px;margin:0 auto;padding:30px 20px 70px}
+header h1{font-size:23px;font-weight:600;margin:0 0 6px;letter-spacing:.2px}
+.sub{color:#6b7280;font-size:13px;margin:0}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 6px}
+.stat{background:#fff;border:1px solid #e6e8ec;border-radius:12px;padding:11px 20px;min-width:118px}
+.stat b{display:block;font-size:21px;font-weight:600;line-height:1.3;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:#6b7280}
+.panel{background:#fff;border:1px solid #e6e8ec;border-radius:14px;padding:20px 22px;margin:16px 0}
+h2{font-size:16px;font-weight:600;margin:0 0 5px}
+h3{font-size:13px;font-weight:600;margin:18px 0 8px;color:#374151}
+.hint{font-size:12px;color:#6b7280;margin:0 0 15px}
+.toolbar{display:flex;flex-wrap:wrap;gap:9px;align-items:center;margin:0 0 16px}
+.btn{border:1px solid #dfe3e9;background:#fff;color:#374151;border-radius:8px;padding:6px 12px;font-size:12px;cursor:pointer;font-family:inherit}
+.btn:hover{border-color:#a9b3c2;background:#fafbfc}
+.btn.primary{border-color:#2563eb;background:#2563eb;color:#fff}
+.btn.primary:hover{background:#1d4ed8}
+.tg{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#374151;border:1px solid #dfe3e9;border-radius:8px;padding:6px 11px;cursor:pointer;background:#fff}
+.tg input{margin:0;accent-color:#2563eb}
+.scroll{overflow:auto;max-width:100%;padding-bottom:6px}
+.matrix{display:grid;width:max-content}
+.ticks{display:flex}
+.col-ticks,.col-count{flex-direction:row}
+.row-ticks,.row-count{flex-direction:column}
+.tick{font-size:9px;color:#9aa1ad;display:flex;align-items:center;justify-content:center;flex:none;font-variant-numeric:tabular-nums}
+.col-ticks .tick{height:20px}
+.row-ticks .tick{width:28px}
+.num{font-size:10px;color:#374151;display:flex;align-items:center;justify-content:center;flex:none;font-variant-numeric:tabular-nums}
+.num.zero{color:#d6dae1}
+.row-count .num{width:40px}
+.col-count .num{height:20px}
+.board{position:relative;background-color:#fff;background-image:linear-gradient(to right,#eef0f3 1px,transparent 1px),linear-gradient(to bottom,#eef0f3 1px,transparent 1px);border:1px solid #e6e8ec}
+.bead{position:absolute;box-shadow:inset 0 0 0 1px rgba(0,0,0,.13)}
+.note{font-size:12px;color:#6b7280;margin-top:10px}
+.picker{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.chip{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid #e6e8ec;border-radius:8px;padding:4px 9px;cursor:pointer;font-size:12px;font-family:inherit;color:#1f2328}
+.chip:hover{border-color:#a9b3c2}
+.chip.on{border-color:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,.14)}
+.sw{width:16px;height:16px;border-radius:4px;border:1px solid transparent;display:inline-block;flex:none}
+.chip-tx b{font-weight:600;font-variant-numeric:tabular-nums}
+.chip-tx i{font-style:normal;color:#9aa1ad;margin-left:6px;font-size:11px}
+.cur{display:flex;align-items:center;gap:10px;margin:0 0 14px}
+.cur .sw{width:28px;height:28px;border-radius:8px}
+.cur b{font-size:20px;font-weight:600;font-variant-numeric:tabular-nums}
+.cur .qty{margin-left:auto;font-size:13px;color:#6b7280}
+.runs{max-height:300px;overflow:auto;border:1px solid #eef0f3;border-radius:10px;margin-top:16px}
+.runline{display:flex;gap:12px;padding:6px 12px;border-bottom:1px solid #f3f4f6;font-size:12px}
+.runline:last-child{border-bottom:0}
+.runrow{width:62px;color:#6b7280;flex:none}
+.rundet{flex:1;color:#374151}
+.runtot{width:54px;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.empty{padding:14px;color:#9aa1ad;font-size:12px}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(510px,1fr));gap:14px}
+.card{border:1px solid #e6e8ec;border-radius:12px;padding:11px;background:#fff;break-inside:avoid}
+.cardhd{display:flex;align-items:center;gap:8px;margin-bottom:7px;font-size:13px;font-variant-numeric:tabular-nums}
+.cardqty{margin-left:auto;color:#6b7280;font-size:12px}
+.card canvas{display:block;max-width:100%;cursor:pointer}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:7px 10px;border-bottom:1px solid #eef0f3;text-align:left}
+th{color:#6b7280;font-weight:500;background:#fafbfc}
+td:first-child{width:44px}
+.mono{font-variant-numeric:tabular-nums;font-family:ui-monospace,Consolas,monospace}
+.muted{color:#9aa1ad}
+.ok{color:#15803d}
+footer{font-size:12px;color:#8b93a1;line-height:1.9;margin-top:22px;padding:0 4px}
+@media print{
+ body{background:#fff}
+ .wrap{max-width:none;padding:0}
+ .toolbar,.picker,.runs,.stats,.hint{display:none}
+ .panel{border:0;border-radius:0;padding:6px 0;margin:0}
+ #cards{display:block}
+ .card{page-break-after:always;break-after:page;border:0;padding:0}
+ .card:last-child{page-break-after:auto;break-after:auto}
+ .card canvas{max-width:100%}
+ .scroll{overflow:visible}
+}
+
+/* --- 多选色号 --- */
+.cur{flex-wrap:wrap;gap:8px}
+.curchip{display:inline-flex;align-items:center;gap:5px;border:1px solid #e6e8ec;border-radius:7px;padding:3px 8px;background:#fff;cursor:pointer;font-size:12px;white-space:nowrap}
+.curchip:hover{border-color:#a9b3c2;background:#fafbfc}
+.curchip .sw{width:13px;height:13px;border-radius:3px}
+.curchip b{font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.curchip i{font-style:normal;color:#9aa1ad;font-size:11px}
+.selcount{font-size:12px;color:#6b7280;margin-left:2px}
+.rundet{display:flex;flex-wrap:wrap;gap:4px 14px}
+.runseg{display:inline-flex;align-items:center;gap:5px}
+.runseg .sw{width:11px;height:11px;border-radius:3px}
+.runseg em{font-style:normal;font-weight:600;color:#374151;font-variant-numeric:tabular-nums}
+.chip.on .chip-tx b{color:#1d4ed8}
+/* --- 四边编号 / 5x5 加粗 / 边界颗数 --- */
+.col-ticks .tick{height:22px}
+.row-ticks .tick{width:34px}
+.row-count .num{width:42px}
+.col-count .num{height:22px}
+.tick.b5{font-weight:700;color:#4b5563}
+.corner{font-size:9px;color:#9aa1ad;display:flex;align-items:center;justify-content:center}
+.grid5{position:absolute;background:rgba(51,65,85,.38);pointer-events:none;z-index:2}
+.en{position:absolute;left:0;right:0;text-align:center;font-size:9px;line-height:8px;font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none;white-space:nowrap;z-index:3}
+.en-h{top:0}
+.en-v{bottom:0;font-weight:600;text-decoration:underline;text-underline-offset:1px}
+.bead.onlight .en{color:#111827;text-shadow:0 0 2px #fff,0 0 3px #fff}
+.bead.ondark .en{color:#fff;text-shadow:0 0 2px #000,0 0 3px #000}
+#cards{grid-template-columns:repeat(auto-fill,minmax(690px,1fr))}
+@media print{ #cards{grid-template-columns:1fr} }
+@page{size:A4 landscape;margin:10mm}
+
+/* --- 原图纸（老图纸） / 数量口径切换 --- */
+#origWrap .origbox{margin:8px 0 6px;text-align:center;background:#fafbfc;border:1px solid #eef0f3;border-radius:10px;padding:12px;overflow:auto}
+.origbox img{display:block;margin:0 auto;max-width:100%;height:auto;border:1px solid #e6e8ec;border-radius:6px;cursor:zoom-in;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+.origbox img.zoom{max-width:none;width:1500px;cursor:zoom-out}
+.countsel{border:1px solid #dfe3e9;background:#fff;color:#1f2328;border-radius:6px;padding:3px 6px;font-size:12px;font-family:inherit;cursor:pointer}
+.modehint{font-size:12px;color:#475569;background:#f1f5f9;border-left:3px solid #2563eb;padding:9px 12px;border-radius:0 8px 8px 0;margin:0 0 16px;line-height:1.75}
+.bead.mk.ondark{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.62)}
+.bead.mk.onlight{box-shadow:inset 0 0 0 1.5px rgba(31,41,55,.42)}
+@media print{ #origWrap,.modehint{display:none} }
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>拼豆图纸 __TITLE__ · 分色拆解与行列计数</h1>
+  <p class="sub">__NR__ 排 × __NC__ 列 · 以原图纸为模板分色拆解 · 色号可多选 · 同色号在行/列 ≥3 颗才标数量 · 5×5 加粗</p>
+</header>
+<div class="stats">
+  <div class="stat"><b>__NR__ × __NC__</b><span>板子规格</span></div>
+  <div class="stat"><b>__NCOLOR__</b><span>种颜色 / 色号</span></div>
+  <div class="stat"><b>__NTOTAL__</b><span>总豆数</span></div>
+  <div class="stat"><b>__ROW_RANGE__</b><span>图案所在范围</span></div>
+</div>
+
+<div class="panel" id="origWrap">
+  <h2>原图纸（第 __ORIG_N__ 张）</h2>
+  <p class="hint">页面最上端显示的就是你发来的这张老图纸，不是重绘的网格图。下面的分色拆解、行列数量与打印卡片全部以它为模板。点图片可放大查看，再点一次还原。</p>
+  <div class="origbox"><img alt="原图纸 第 __ORIG_N__ 张" id="origImg" src="__ORIG_IMG_SRC__"></div>
+  <p class="note">__MIRROR_NOTE__</p>
+</div>
+
+<div class="panel" id="single">
+  <h2>按颜色拆开</h2>
+  <p class="hint">色号可以一次选多个：点一下加选／取消，双击＝只看这一色，按住 Shift 点可连选一段。选中的颜色叠在同一张图上，右侧是所选颜色在每一排的合计颗数，下方是每一列的合计颗数。豆子上的小数字只在同色号达到 3 颗时才出现：上半是横向（这一排方向）的数量，下半带下划线是纵向（这一列方向）的数量，用上面的「数量口径」可以在连续段长和整排合计之间切换。</p>
+  <div class="toolbar" id="globalTools">
+    <label class="tg">数量口径 <select class="countsel" id="countMode"><option value="run">连续段长（默认）</option><option value="line">整排／整列合计</option></select></label>
+    <button class="btn" id="edgeToggle">数量标注：显示</button>
+    <label class="tg"><input id="flip" type="checkbox">左右翻转（拆解图）</label>
+    <label class="tg"><input id="showAll" type="checkbox">展开全部颜色</label>
+    <button class="btn" id="dlRows">下载逐排施工清单</button>
+    <button class="btn" id="dlCounts">下载行列数量统计</button>
+    <button class="btn primary" id="printBtn">打印 / 存为 PDF</button>
+  </div>
+  <p class="modehint" id="modeHint"></p>
+  <div class="toolbar">
+    <button class="btn" id="selAll">全选</button>
+    <button class="btn" id="selNone">清空</button>
+    <button class="btn" id="selInvert">反选</button>
+    <button class="btn primary" id="selCards">把所选颜色分别出图</button>
+    <span class="selcount" id="selCount"></span>
+  </div>
+  <div class="picker" id="picker"></div>
+  <div class="cur" id="curBox"></div>
+  <div class="scroll"><div class="matrix" id="mainMatrix"></div></div>
+  <h3>所选颜色的逐排清单</h3>
+  <div class="runs" id="runs"></div>
+</div>
+
+<div class="panel" id="cardWrap" style="display:none">
+  <h2 id="cardTitle">全部 __NCOLOR__ 种颜色</h2>
+  <p class="hint" id="cardHint">四边都有格子编号、每 5×5 格加粗；只有同色号在行/列上达到 3 颗才标数量（上半＝横向，下半带下划线＝纵向）。点某张图可只选这一个色号；打印时每种颜色单独一页。</p>
+  <div id="cards"></div>
+</div>
+
+<div class="panel">
+  <h2>色号用量核对</h2>
+  <p class="hint">「图上数量」逐项抄自原图底部的色号统计，合计 __NTOTAL__ 颗；「拆出数量」是逐格识别后数出来的，两边逐项一致。</p>
+  <div style="overflow:auto"><table>
+    <thead><tr><th></th><th>色号</th><th>拆出数量</th><th>图上数量</th><th>核对</th></tr></thead>
+    <tbody id="sumBody"></tbody>
+  </table></div>
+</div>
+
+<footer>
+  拆解依据：原图为 __NR__ 排 × __NC__ 列方格，格内标注 MARD 色号；色号与用量取自原图底部统计表，合计 __NTOTAL__ 颗，与标题 __TITLE__ 一致。<br>
+  图案占 __FIG_RANGE__；其余空白格（含右上角「镜像」字样）不计入豆数。色号按图上文字读取，若与你手上的色卡命名有出入，以原图为准。<br>
+  使用建议：最上面的原图纸用来对照定位；四边编号配合每 5×5 粗线找格子，豆子上半数字是这一排方向的同色数量、下半带下划线是这一列方向的同色数量，只有 ≥3 颗才标，用「数量口径」切换连续段长／整排合计。在「按颜色拆开」里可一次勾选多个色号叠加查看，也可以把所选颜色分别出图打印；先按「逐排清单」从上往下逐排拼，对照右侧的每排颗数核对；下载的两个表格可导入 Excel 自行排布。
+</footer>
+</div>
+<script>const DATA = __DATA_JSON__;</script>
+<script>__PAGE_JS__</script>
+</body>
+</html>

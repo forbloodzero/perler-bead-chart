@@ -1,0 +1,13 @@
+# 个人图纸与中间数据：README「隐私」一节承诺默认排除，避免误提交到公开仓库
+output/
+result.json
+config.json
+
+# 复核用的临时渲染图（overlay 网格核对图、verify.png 对照图）
+verify.png
+overlay*.png
+
+# 依赖与系统垃圾
+node_modules/
+.DS_Store
+Thumbs.db

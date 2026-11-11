@@ -1,0 +1,11 @@
+{
+  "data": "result.json",
+  "image": "path/to/original.jpg",
+  "out": "output/拼豆图纸-Sample1234-分色拆解与行列计数.html",
+  "title": "Sample(1234)",
+  "n": 2,
+  "csvPrefix": "Sample1234-",
+  "rowRange": "第 1–40 排",
+  "figRange": "第 1–40 排、第 1–38 列",
+  "mirrorNote": "原图右上角标了「镜像」：下方拆解图默认按图片原方向排，可用「左右翻转」看翻面后的方向；原图照片本身不翻转。"
+}
