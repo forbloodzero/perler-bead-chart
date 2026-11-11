@@ -69,11 +69,11 @@
 
 工作流：**照片 → `result.json`（色号矩阵）→ `config.json` → 成品 HTML → 验证**。
 
-> 仓库是「外层仓库 + 内层技能目录」两层同名结构，进技能目录要 `cd` 两次。
+> 仓库根就是技能目录：`SKILL.md` 在最外层，`assets/`、`references/`、`scripts/` 是它的同级子目录。
 
 ```bash
 git clone https://github.com/forbloodzero/perler-bead-chart.git
-cd perler-bead-chart/perler-bead-chart   # 外层是仓库，内层才是技能本体
+cd perler-bead-chart
 cp assets/config.example.json config.json
 ```
 
@@ -128,27 +128,28 @@ node scripts/verify_page.js --image path/to/original.jpg output/*.html
 
 ## 目录结构
 
-仓库根放文档与许可，技能本体单独放在 `perler-bead-chart/` 子目录——这样该子目录可以原样打包上传技能市场，也不会把 README、LICENSE 混进技能包。
+**仓库根就是技能目录**：`SKILL.md` 在最外层，clone 下来直接可以当技能用，不需要再往里找一层。
 
 ```
-perler-bead-chart/
-├── .gitattributes                # 统一换行符为 LF，标记二进制资源
-├── .gitignore                    # 排除个人图纸、result.json、config.json、output/
-├── README.md                     # 本文件（不进技能包）
+perler-bead-chart/                # ← 仓库根 = 技能目录
+├── SKILL.md                      # 技能定义：触发条件、工作流、验收口径
+├── assets/
+│   ├── config.example.json       # 配置样例，复制即用
+│   ├── shell.html                # HTML + CSS 骨架（含占位符）
+│   └── page.js                   # 页面脚本：多选、双口径计数、卡片、CSV
+├── references/
+│   ├── requirements.md           # 定稿需求规格、术语、口径示例、验收清单
+│   └── extraction.md             # 图像识别 SOP、版式参数、12 条踩坑速查
+├── scripts/
+│   ├── build_page.js             # 数据校验 + 模板替换 + 写盘自检
+│   └── verify_page.js            # vm DOM mock + 独立算法对照验证
+├── README.md                     # 本文件
 ├── LICENSE                       # MIT
-└── perler-bead-chart/            # ← 技能本体，可原样打包
-    ├── SKILL.md                  # 技能定义：触发条件、工作流、验收口径
-    ├── assets/
-    │   ├── config.example.json   # 配置样例，复制即用
-    │   ├── shell.html            # HTML + CSS 骨架（含占位符）
-    │   └── page.js               # 页面脚本：多选、双口径计数、卡片、CSV
-    ├── references/
-    │   ├── requirements.md       # 定稿需求规格、术语、口径示例、验收清单
-    │   └── extraction.md         # 图像识别 SOP、版式参数、12 条踩坑速查
-    └── scripts/
-        ├── build_page.js         # 数据校验 + 模板替换 + 写盘自检
-        └── verify_page.js        # vm DOM mock + 独立算法对照验证
+├── .gitignore                    # 排除个人图纸、result.json、config.json、output/
+└── .gitattributes                # 统一换行符为 LF，标记二进制资源
 ```
+
+脚本用 `path.resolve(__dirname, '..')` 定位 `assets/`，只要求 `scripts/` 与 `assets/` 同级，**整个文件夹搬到哪都能跑**。
 
 改版时**优先改模板再重建**，不要在成品 HTML 上叠加补丁；重建前先备份成品目录，保证可重复产出。
 
@@ -158,7 +159,7 @@ perler-bead-chart/
 
 **方式一 · 客户端上传（推荐）**
 
-左侧「专家 · 技能 · 连接器」→「技能」→「添加技能」→「上传技能」，选择本仓库的 `perler-bead-chart/` 文件夹（或它的 zip 包），系统会自动完成配置。
+左侧「专家 · 技能 · 连接器」→「技能」→「添加技能」→「上传技能」，选择本仓库的根目录（或按[下面的打包步骤](#发布到技能市场)做好的 zip），系统会自动完成配置。
 
 **方式二 · 手动放到技能目录**
 
@@ -166,11 +167,13 @@ perler-bead-chart/
 git clone https://github.com/forbloodzero/perler-bead-chart.git
 
 # 用户级：所有项目可用
-cp -r perler-bead-chart/perler-bead-chart ~/.workbuddy/skills/
+cp -r perler-bead-chart ~/.workbuddy/skills/
 
 # 项目级：仅当前项目可用，随仓库共享给协作者
-cp -r perler-bead-chart/perler-bead-chart .workbuddy/skills/
+cp -r perler-bead-chart .workbuddy/skills/
 ```
+
+clone 下来的文件夹名正好就是 `perler-bead-chart`，可以直接当技能目录用，不用改名。
 
 放好之后直接说「把这张拼豆图纸按颜色拆解，每排每列标出数量」并附上照片即可。
 
@@ -219,6 +222,60 @@ cp -r perler-bead-chart/perler-bead-chart .workbuddy/skills/
 
 ---
 
+## 发布到技能市场
+
+技能市场要求 zip 的根目录下是**一层以技能名命名的文件夹**，`SKILL.md` 在第二层：
+
+```
+perler-bead-chart.zip
+└── perler-bead-chart/
+    ├── SKILL.md
+    ├── assets/
+    ├── references/
+    └── scripts/
+```
+
+本仓库的根目录**就是**技能目录，所以不能直接压仓库根（那样 `SKILL.md` 会跑到 zip 第一层，解析会失败）。多绕一步，套个同名外壳：
+
+**macOS / Linux / 装了 `zip` 的 Git Bash**
+
+```bash
+git clone https://github.com/forbloodzero/perler-bead-chart.git
+cd perler-bead-chart
+
+mkdir -p /tmp/pkg/perler-bead-chart
+cp -r SKILL.md assets references scripts /tmp/pkg/perler-bead-chart/
+cd /tmp/pkg && zip -r perler-bead-chart.zip perler-bead-chart
+```
+
+**Windows PowerShell（没装 `zip` 时用这个）**
+
+```powershell
+git clone https://github.com/forbloodzero/perler-bead-chart.git
+Set-Location perler-bead-chart
+
+New-Item -ItemType Directory -Force "$env:TEMP\pkg\perler-bead-chart" | Out-Null
+Copy-Item SKILL.md, assets, references, scripts "$env:TEMP\pkg\perler-bead-chart" -Recurse -Force
+Set-Location "$env:TEMP\pkg"
+tar.exe -a -c -f perler-bead-chart.zip perler-bead-chart
+```
+
+> ⚠️ **不要用 PowerShell 5.1 的 `Compress-Archive`。** 它写进 zip 的路径分隔符是反斜杠（`perler-bead-chart\SKILL.md`），不符合 zip 规范，市场解析器会把它当成一个名字带反斜杠的根级文件，直接解析失败。`tar.exe` 是 Win10 1803+ 自带的 bsdtar，产出的是标准正斜杠路径。若 `tar` 被 Git 自带的 GNU tar 抢先（报 `-a` 不支持），改用完整路径 `C:\Windows\System32\tar.exe`。
+
+上传前可以自查一下路径分隔符：
+
+```bash
+unzip -l perler-bead-chart.zip    # 应该看到 perler-bead-chart/SKILL.md（正斜杠）
+```
+
+这样打出来的包不含 `README.md`、`LICENSE`、`.git`，只有技能本体。
+
+到 [WorkBuddy 开放平台](https://open.workbuddy.cn/)「发布管理 → 技能 → 创建」上传，补齐分类、服务类目与 512×512 头像后提交审核；**审核通过后还需要再点一次「发布」并选择「公开发布」**，用户才能在客户端搜到。字段规范见[官方技能文档](https://open.workbuddy.cn/docs/skill)。
+
+> 提醒：官方结构示例里的可选子目录只有 `references/`、`scripts/`、`templates/`，本技能的 `assets/` 不在名单内。若上传时报「解析失败」且定位不到其他原因，可以先把 `assets/` 改名为 `templates/` 并同步改 `SKILL.md`、`scripts/build_page.js` 里的路径再试。
+
+---
+
 ## 免费与许可
 
 本技能**完全免费**，技能市场上架版本与本仓库代码一致，没有付费版、也不做功能阉割。可直接使用、修改、二次分发，**商用同样允许**。
@@ -242,7 +299,7 @@ cp -r perler-bead-chart/perler-bead-chart .workbuddy/skills/
 
 ```bash
 git clone https://github.com/forbloodzero/perler-bead-chart.git
-cd perler-bead-chart/perler-bead-chart
+cd perler-bead-chart                    # repo root IS the skill directory
 cp assets/config.example.json config.json   # then edit paths
 node scripts/build_page.js config.json
 node scripts/verify_page.js --image path/to/original.jpg output/*.html
