@@ -1,9 +1,9 @@
 (function () {
   var grid = DATA.grid, legend = DATA.legend;
   var NR = grid.length, NC = grid[0].length, CELL = 16;
-  var cmap = {}, byCode = {}, indexOf = {};
+  var cmap = {}, gmap = {}, byCode = {}, indexOf = {};
   legend.forEach(function (l, i) {
-    cmap[l.code] = l.hex; indexOf[l.code] = i;
+    cmap[l.code] = l.hex; gmap[l.code] = hex2gray(l.hex); indexOf[l.code] = i;
     byCode[l.code] = { rows: new Array(NR).fill(0), cols: new Array(NC).fill(0), total: 0 };
   });
   for (var r = 0; r < NR; r++) for (var c = 0; c < NC; c++) {
@@ -13,15 +13,23 @@
   var rowTotals = new Array(NR).fill(0), colTotals = new Array(NC).fill(0);
   for (var r2 = 0; r2 < NR; r2++) for (var c2 = 0; c2 < NC; c2++) if (grid[r2][c2]) { rowTotals[r2]++; colTotals[c2]++; }
 
-  var selected = {}, anchor = null, flipped = false, cardsReady = false, cardsMode = 'all';
+  var selected = {}, anchor = null, flipped = false, bw = false, cardsReady = false, cardsMode = 'all';
   var edgeOn = true, countMode = 'run';   // run = 连续段长(default), line = 整排/整列合计
   var selRows = new Array(NR).fill(0), selCols = new Array(NC).fill(0), selTotal = 0;
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
   function hex2rgb(h) { return [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]; }
+  function hex2gray(h) {
+    var v = hex2rgb(h);
+    var y = Math.max(0, Math.min(255, Math.round((v[0] * 299 + v[1] * 587 + v[2] * 114) / 1000)));
+    var s = y.toString(16); if (s.length < 2) s = '0' + s;
+    return '#' + s + s + s;
+  }
+  function dispColor(code) { return bw ? gmap[code] : cmap[code]; }
   function light(h) { var v = hex2rgb(h); return (v[0] * 299 + v[1] * 587 + v[2] * 114) / 1000 > 205; }
   function swatch(l, cls) {
-    var sw = el('span', cls || 'sw'); sw.style.background = l.hex;
-    if (light(l.hex)) sw.style.borderColor = '#c9ced6';
+    var hex = dispColor(l.code);
+    var sw = el('span', cls || 'sw'); sw.style.background = hex;
+    if (light(hex)) sw.style.borderColor = '#c9ced6';
     return sw;
   }
   function selList() { return legend.filter(function (l) { return !!selected[l.code]; }); }
@@ -107,6 +115,14 @@
       b.classList.toggle('on', !!selected[b.dataset.code]);
     });
   }
+  function refreshPickerSwatches() {
+    Array.prototype.forEach.call(picker.children, function (b) {
+      var sw = b.children[0]; if (!sw) return;
+      var hex = dispColor(b.dataset.code);
+      sw.style.background = hex;
+      sw.style.borderColor = light(hex) ? '#c9ced6' : 'transparent';
+    });
+  }
   function toggleCode(code, shift) {
     if (shift && anchor !== null && anchor !== code) {
       var a = indexOf[anchor], b = indexOf[code];
@@ -183,7 +199,8 @@
 
     for (var r3 = 0; r3 < NR; r3++) for (var c3 = 0; c3 < NC; c3++) {
       var v = grid[r3][c3]; if (!match(v)) continue;
-      var bead = el('div', 'bead'); bead.style.background = cmap[v];
+      var hex = dispColor(v);
+      var bead = el('div', 'bead'); bead.style.background = hex;
       bead.style.left = ((flipped ? NC - 1 - c3 : c3) * cellSize) + 'px';
       bead.style.top = (r3 * cellSize) + 'px';
       bead.style.width = cellSize + 'px'; bead.style.height = cellSize + 'px';
@@ -193,7 +210,7 @@
         + (showH ? ' · 横向 ' + nh + ' 颗' : '') + (showV ? ' · 纵向 ' + nv + ' 颗' : '');
       if (showH || showV) {
         bead.classList.add('mk');
-        bead.classList.add(light(cmap[v]) ? 'onlight' : 'ondark');
+        bead.classList.add(light(hex) ? 'onlight' : 'ondark');
         if (showH) bead.appendChild(el('span', 'en en-h', String(nh)));
         if (showV) bead.appendChild(el('span', 'en en-v', String(nv)));
       }
@@ -303,13 +320,14 @@
     var match = function (v) { return v === code; };
     var es = edgeStats(match);
     var marks = edgeOn ? buildMarks(match) : null;
-    var dark = !light(cmap[code]);
+    var fillHex = dispColor(code);
+    var dark = !light(fillHex);
     var labels = [];
     for (var r = 0; r < NR; r++) for (var c = 0; c < NC; c++) {
       if (grid[r][c] !== code) continue;
       var x = padL + (flipped ? NC - 1 - c : c) * cell, y = padT + r * cell;
-      g.fillStyle = cmap[code]; g.fillRect(x, y, cell, cell);
-      g.strokeStyle = 'rgba(0,0,0,.10)'; g.lineWidth = 0.5; g.strokeRect(x + .25, y + .25, cell - .5, cell - .5);
+      g.fillStyle = fillHex; g.fillRect(x, y, cell, cell);
+      g.strokeStyle = bw ? 'rgba(0,0,0,.28)' : 'rgba(0,0,0,.10)'; g.lineWidth = bw ? 0.7 : 0.5; g.strokeRect(x + .25, y + .25, cell - .5, cell - .5);
       if (marks) {
         var nh = marks.h[r][c], nv = marks.v[r][c];
         if (nh >= 3) labels.push({ x: x + cell / 2, y: y + 3.6, t: String(nh), v: false });
@@ -392,7 +410,7 @@
 
   // ---- summary table ----
   function renderTable() {
-    var tb = document.getElementById('sumBody');
+    var tb = document.getElementById('sumBody'); tb.innerHTML = '';
     legend.forEach(function (l) {
       var tr = el('tr');
       var td1 = el('td'); td1.appendChild(swatch(l)); tr.appendChild(td1);
@@ -463,6 +481,17 @@
   document.getElementById('flip').onchange = function () {
     flipped = this.checked; cardsReady = false;
     renderMain(); renderRuns();
+    if (document.getElementById('showAll').checked || cardsMode === 'selected') refreshCards();
+  };
+  document.getElementById('bwMode').onchange = function () {
+    bw = !!this.checked;
+    document.getElementById('single').classList.toggle('bw', bw);
+    refreshPickerSwatches();
+    renderCur();
+    renderMain();
+    renderRuns();
+    renderTable();
+    cardsReady = false;
     if (document.getElementById('showAll').checked || cardsMode === 'selected') refreshCards();
   };
   document.getElementById('showAll').onchange = toggleCards;
