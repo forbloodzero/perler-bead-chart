@@ -141,12 +141,12 @@ const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)]
 if (scripts.length !== 2) fail('成品应恰好有 2 段内联脚本，实际 ' + scripts.length);
 JSON.parse(scripts[0].replace(/^const DATA = /, '').replace(/;$/, ''));
 const page = scripts[1];
-for (const kw of ['buildMarks', "getElementById('countMode')", "getElementById('origImg')", "getElementById('modeHint')"])
+for (const kw of ['buildMarks', 'hex2gray', "getElementById('countMode')", "getElementById('bwMode')", "getElementById('origImg')", "getElementById('modeHint')"])
   if (!page.includes(kw)) fail('页面脚本缺少 ' + kw);
 if (page.includes('renderOverview') || html.includes('id="overMatrix"') || html.includes('整张图对照'))
   fail('残留重绘整图对照逻辑');
 if (html.indexOf('id="origWrap"') > html.indexOf('id="single"')) fail('原图面板不在最上端');
-for (const id of ['origImg', 'modeHint', 'edgeToggle', 'flip', 'showAll', 'dlRows', 'dlCounts', 'printBtn',
+for (const id of ['origImg', 'modeHint', 'edgeToggle', 'flip', 'bwMode', 'showAll', 'dlRows', 'dlCounts', 'printBtn',
   'selAll', 'selNone', 'selInvert', 'selCards', 'selCount', 'curBox', 'picker', 'mainMatrix',
   'runs', 'cardTitle', 'cardHint', 'cards', 'sumBody', 'single', 'countMode'])
   if (!html.includes('id="' + id + '"')) fail('HTML 缺少 #' + id);

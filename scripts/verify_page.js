@@ -22,6 +22,13 @@ if (!files.length) { console.error('用法: node verify_page.js [--image <原图
 let failures = 0;
 function ok(cond, msg, file) { if (!cond) { failures++; console.log('  FAIL [' + file + '] ' + msg); } }
 
+function expectedGray(hex) {
+  const r = parseInt(hex.slice(1, 3), 16), g = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+  const y = Math.max(0, Math.min(255, Math.round((r * 299 + g * 587 + b * 114) / 1000)));
+  const s = y.toString(16).padStart(2, '0');
+  return '#' + s + s + s;
+}
+
 // 独立实现，用来对照页面脚本算出来的标注
 function expectedMarks(grid, NR, NC, pred, mode) {
   const h = Array.from({ length: NR }, () => new Array(NC).fill(0));
@@ -97,7 +104,7 @@ for (const file of files) {
   ok(html.includes('id="countMode"') && html.includes('value="line"') && html.includes('value="run"'), '缺少双口径切换控件', file);
   ok(html.includes('.grid5{') && html.includes('.en-h{') && html.includes('.en-v{') && html.includes('.tick.b5{'), '缺少网格/数字 CSS', file);
   ok(html.includes('@page{size:A4 landscape'), '缺少 A4 横向打印版式', file);
-  for (const id of ['origImg', 'modeHint', 'edgeToggle', 'flip', 'showAll', 'dlRows', 'dlCounts', 'printBtn',
+  for (const id of ['origImg', 'modeHint', 'edgeToggle', 'flip', 'bwMode', 'showAll', 'dlRows', 'dlCounts', 'printBtn',
     'selAll', 'selNone', 'selInvert', 'selCards', 'selCount', 'curBox', 'picker', 'mainMatrix',
     'runs', 'cardTitle', 'cardHint', 'cards', 'sumBody', 'single'])
     ok(html.includes('id="' + id + '"'), 'HTML 缺少 #' + id, file);
@@ -109,7 +116,9 @@ for (const file of files) {
   }
 
   // --- DOM mock ---
-  const ctx2d = new Proxy({}, { get: (t, k) => (k in t ? t[k] : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
+  let canvasFills = [];
+  const ctx2dTarget = { fillRect() { canvasFills.push(String(ctx2dTarget.fillStyle || '')); } };
+  const ctx2d = new Proxy(ctx2dTarget, { get: (t, k) => (k in t ? t[k] : () => {}), set: (t, k, v) => { t[k] = v; return true; } });
   const style = () => new Proxy({ setProperty() {}, removeProperty() {} }, { get: (t, k) => (k in t ? t[k] : ''), set: (t, k, v) => { t[k] = v; return true; } });
   function makeEl(tag) {
     const e = {
@@ -276,6 +285,38 @@ for (const file of files) {
     DATA.grid.forEach(row => row.forEach(v => { if (v) { st[v] = (st[v] || 0) + 1; filled++; } }));
     ok(filled === total && DATA.legend.every(l => st[l.code] === l.qty), '色号用量不符', file);
     ok(DATA.legend.every(l => /^#[0-9a-f]{6}$/i.test(l.hex)), '颜色值异常', file);
+
+    // --- 黑白转换（灰度）交互测试 ---
+    ok(ids.bwMode.checked === false, '初始应为彩色模式', file);
+    ids.selAll.onclick();
+    ids.showAll.checked = true; ids.showAll.onchange.call(ids.showAll);
+    canvasFills = [];
+    ids.bwMode.checked = true; ids.bwMode.onchange.call(ids.bwMode);
+    const cmapVerify = {};
+    DATA.legend.forEach(l => { cmapVerify[l.code] = l.hex; });
+    beadsOf('mainMatrix').forEach(b => {
+      const m = /第 (\d+) 排 · 第 (\d+) 列/.exec(b.title || '');
+      const code = m ? DATA.grid[Number(m[1]) - 1][Number(m[2]) - 1] : null;
+      const gHex = code ? expectedGray(cmapVerify[code]) : '';
+      ok(code && b.style.background.toLowerCase() === gHex, '黑白模式下主图豆色未转为灰度 ' + b.style.background, file);
+      ok(/^#([0-9a-f]{2})\1\1$/i.test(b.style.background || ''), '黑白模式下主图豆色格式非灰度 ' + b.style.background, file);
+    });
+    ok(ids.picker.children.every((b, i) => (b.children[0].style.background || '').toLowerCase() === expectedGray(DATA.legend[i].hex)), '黑白模式下色卡色块未转为灰度', file);
+    ok(ids.sumBody.children.length === DATA.legend.length, '切换黑白模式后用量核对表行数重复', file);
+    ok(ids.sumBody.children.every((tr, i) => (tr.children[0].children[0].style.background || '').toLowerCase() === expectedGray(DATA.legend[i].hex)), '黑白模式下核对表色块未转为灰度', file);
+    ok(DATA.legend.every(l => canvasFills.some(c => c.toLowerCase() === expectedGray(l.hex))), '黑白模式下卡片画布缺少灰度填充', file);
+    ok(canvasFills.every(c => /^#([0-9a-f]{2})\1\1$/i.test(c)), '黑白模式下卡片画布残留彩色填充', file);
+    ok(!ids.origImg.style.filter, '原图照片不应受黑白转换影响', file);
+    checkMarks(v => !!v, 'run', '黑白模式/全选', true);
+
+    ids.bwMode.checked = false; ids.bwMode.onchange.call(ids.bwMode);
+    ok(beadsOf('mainMatrix').every(b => {
+      const m = /第 (\d+) 排 · 第 (\d+) 列/.exec(b.title || '');
+      const code = m ? DATA.grid[Number(m[1]) - 1][Number(m[2]) - 1] : null;
+      return code && b.style.background.toLowerCase() === cmapVerify[code].toLowerCase();
+    }), '关闭黑白模式后主图未恢复原色', file);
+    ok(ids.picker.children.every((b, i) => (b.children[0].style.background || '').toLowerCase() === DATA.legend[i].hex.toLowerCase()), '关闭黑白模式后色卡未恢复原色', file);
+    ok(ids.sumBody.children.every((tr, i) => (tr.children[0].children[0].style.background || '').toLowerCase() === DATA.legend[i].hex.toLowerCase()), '关闭黑白模式后核对表未恢复原色', file);
 
     console.log('PASS ' + path.basename(file) + ' | ' + NR + '×' + NC + ' ' + DATA.legend.length + '色 ' + total + '颗' +
       ' | 连续段长 横' + r1.eh + '/纵' + r1.ev + '，整排合计 横' + r2.eh + '/纵' + r2.ev);
