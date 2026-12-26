@@ -51,6 +51,7 @@
 - **两个 CSV 导出**：`逐排施工清单.csv` 与 `每色行列数量统计.csv`（带 BOM，Excel 直接打开不乱码）。
 - **A4 横向单色打印卡片**：一种颜色单独一页，也可「打印 / 存为 PDF」整本带走。
 - **左右翻转**：只作用于拆解图和卡片，原图照片永远保持原方向。
+- **黑白转换**：开启「黑白转换（拆解图）」后，主拆解图、色块预览与 A4 单色打印卡片按原色明度实时转为灰度（同步用于打印 / 存为 PDF），豆上数字深浅自适应，顶部原图与 CSV 原始色值保持不变。
 
 ### 原图对照
 
@@ -294,7 +295,7 @@ unzip -l perler-bead-chart.zip    # 应该看到 perler-bead-chart/SKILL.md（�
 - **Live row & column counts** — the per-row tally on the right and per-column tally at the bottom update with your selection.
 - **Dual counting modes** — default *run-length* (consecutive same-color beads only, restarts when interrupted) or *row/column total*.
 - **Bidirectional annotations** — a count is drawn only for runs of **≥3** beads, in both axes: horizontal on the top half of the last bead, vertical (underlined) on the bottom half. Text color adapts to the bead color and gets a stroke.
-- **Build aids** — edge numbering bold every 5th index, 5×5 grid separators, per-row checklist, color usage table, two CSV exports, A4 landscape single-color print cards, and a left/right flip that never touches the original photo.
+- **Build aids** — edge numbering bold every 5th index, 5×5 grid separators, per-row checklist, color usage table, two CSV exports, A4 landscape single-color print cards, a grayscale (B&W) toggle for charts and print cards, and a left/right flip that never touches the original photo.
 - **Fully local** — no server, no network, no build step. The output is one `.html` file you can double-click or send to a friend.
 
 ```bash

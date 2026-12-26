@@ -2,10 +2,10 @@
 name: perler-bead-chart
 display_name: 拼豆图纸分色拆解与行列计数
 display_name_en: Perler Bead Chart Builder
-description: "把拼豆／MARD 色号图纸照片还原成逐格色号矩阵，生成单文件离线 HTML 施工图：色号多选叠加、行列双向数量标注（同色连续 ≥3 颗才标）、四边格子编号、逐排施工清单、用量核对表、CSV 与 A4 打印卡片。触发词：拼豆图纸、豆豆图、MARD 色号表、perler bead pattern、分色拆解、按颜色拆开、还原色号、统计每色颗数、每排每列标数量、施工清单、图纸改版、A4 打印图纸。"
-description_zh: "上传一张拼豆图纸照片，还原每格色号，生成可离线打开的单文件 HTML 施工图：色号多选叠加、行列双向数量标注、逐排施工清单、用量核对表、CSV 下载与 A4 打印卡片。照着拼，不用再一格格数。"
-description_en: "A perler bead / MARD color chart photo in, a self-contained offline HTML working chart out: multi-select color layers, row and column run-length counts, edge numbering, per-row checklist, usage table, CSV export and A4 print cards."
-version: 1.0.0
+description: "把拼豆／MARD 色号图纸照片还原成逐格色号矩阵，生成单文件离线 HTML 施工图：色号多选叠加、行列双向数量标注（同色连续 ≥3 颗才标）、黑白转换（灰度视图与打印）、四边格子编号、逐排施工清单、用量核对表、CSV 与 A4 打印卡片。触发词：拼豆图纸、豆豆图、MARD 色号表、perler bead pattern、分色拆解、按颜色拆开、还原色号、统计每色颗数、每排每列标数量、施工清单、图纸改版、A4 打印图纸、黑白图纸。"
+description_zh: "上传一张拼豆图纸照片，还原每格色号，生成可离线打开的单文件 HTML 施工图：色号多选叠加、行列双向数量标注、黑白转换（灰度打印）、逐排施工清单、用量核对表、CSV 下载与 A4 打印卡片。照着拼，不用再一格格数。"
+description_en: "A perler bead / MARD color chart photo in, a self-contained offline HTML working chart out: multi-select color layers, row and column run-length counts, grayscale B&W mode, edge numbering, per-row checklist, usage table, CSV export and A4 print cards."
+version: 1.1.0
 author: "forbloodzero"
 examples_zh:
   - "把这张拼豆图纸按颜色拆解，每排每列标出数量"
@@ -44,7 +44,7 @@ examples_en:
 2. **色号可多选**：点选加/减、双击只看一色、Shift 连选、全选/清空/反选；选中色号叠加在同一张图上，右侧每排颗数、下方每列颗数随之更新；「把所选颜色分别出图」生成单色打印卡片。
 3. **同一色号在行/列 ≥3 颗才标数量，横纵两个方向都标**：横向标组尾最右一颗、纵向标组尾最下一颗；同一颗上**上半＝横向、下半带下划线＝纵向**；字色随底色自适应并加描边。
 4. **数量口径两种都要、可切换、默认「连续段长」**：连续段长只数相邻同色段（被打断重新数）；「整排／整列合计」不要求相邻，标在该排最右／该列最下同色豆上。主图、多选叠加、打印卡片共用同一规则。
-5. 沿用：四边格子编号、每第 5 个编号加粗、每 5×5 格加粗分隔线、逐排施工清单、色号用量核对表、两个 CSV、A4 横向打印。数量标注另设「显示／隐藏」开关。
+5. 沿用：四边格子编号、每第 5 个编号加粗、每 5×5 格加粗分隔线、逐排施工清单、色号用量核对表、两个 CSV、A4 横向打印。数量标注另设「显示／隐藏」开关，拆解图与打印卡片另设「黑白转换（拆解图）」灰度开关（原图照片与 CSV 原始色值不变）。
 
 ## 工作流
 
@@ -77,7 +77,7 @@ config 字段：`data`（result.json 路径）、`image`（原图 JPG 路径）�
 ```bash
 node scripts/verify_page.js --image path/to/original.jpg output/*.html
 ```
-脚本用 vm + DOM mock 真实执行页面脚本，并用**独立实现的标注算法**逐格对照两种口径的位置与数值，同时检查 ≥3 阈值、横纵双向、多选/Shift/双击/全选/反选/清空、分别出图、翻转、显隐、CSV、四边编号、每 5 加粗、5×5 粗线、原图内嵌与数据配额。退出码 0 才算通过。
+脚本用 vm + DOM mock 真实执行页面脚本，并用**独立实现的标注算法**逐格对照两种口径的位置与数值，同时检查 ≥3 阈值、横纵双向、多选/Shift/双击/全选/反选/清空、分别出图、翻转、黑白转换、显隐、CSV、四边编号、每 5 加粗、5×5 粗线、原图内嵌与数据配额。退出码 0 才算通过。
 
 **逻辑 PASS 之后还要做一次目视复核**：用可用的图像库（node-canvas 或 Python Pillow）按页面脚本真实产出渲染主图（两种口径各一张）和一张稠密色号的打印卡片 PNG，放大检查数字是否清晰、有无被粗线遮挡或裁切。整排合计口径下右侧/底部数字偏密是固有特点，不是 bug。
 
@@ -92,7 +92,7 @@ node scripts/verify_page.js --image path/to/original.jpg output/*.html
 | `references/extraction.md` | 图像识别 SOP、系列版式参数、图像处理环境、12 条踩坑速查 |
 | `assets/config.example.json` | 可直接复制修改的配置样例 |
 | `assets/shell.html` | HTML+CSS 骨架，含 `__TITLE__ / __NR__ / __NC__ / __NCOLOR__ / __NTOTAL__ / __ROW_RANGE__ / __FIG_RANGE__ / __ORIG_N__ / __ORIG_IMG_SRC__ / __MIRROR_NOTE__ / __DATA_JSON__ / __PAGE_JS__` |
-| `assets/page.js` | 最终版页面脚本：色卡多选、`buildMarks(match)` 双口径、四边编号、5×5 粗线、`drawCard` 打印卡片、CSV |
+| `assets/page.js` | 最终版页面脚本：色卡多选、`buildMarks(match)` 双口径、黑白转换、四边编号、5×5 粗线、`drawCard` 打印卡片、CSV |
 | `scripts/build_page.js` | 数据校验 + 模板替换 + 写盘自检 |
 | `scripts/verify_page.js` | vm DOM mock + 独立标注算法对照验证 |
 
@@ -102,4 +102,4 @@ node scripts/verify_page.js --image path/to/original.jpg output/*.html
 - 上半数字用 `.en.en-h`，下半带下划线用 `.en.en-v`；`.bead.mk` 加内描边，按 `light(hex)` 选 `ondark/onlight`。
 - 5×5 粗线用绝对定位 `.grid5` 覆盖层（z-index 高于豆、低于数字）；canvas 卡片里**先画粗线、最后画数字**，数字用 `strokeText` 描边。
 - 行列颗数（右侧/下方）与豆上 ≥3 数字是**两套独立信息**，不要混用。
-- 原图照片不参与翻转；翻转只作用于拆解图与卡片。
+- 原图照片不参与翻转与黑白转换；翻转和「黑白转换（拆解图）」只作用于拆解图、色卡/清单/核对表预览与打印卡片，且「黑白转换」按原色明度转灰度并自适应调整豆上数字深浅与描边，不改动 `DATA.legend` 或 CSV 里的原始色值。
